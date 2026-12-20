@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI Employee — Company Dashboard</title>
+<style>
+  body { margin:0; font-family: Inter, system-ui, sans-serif; background:#0b1220; color:#e2e8f0; }
+  .top { padding:22px 32px; background:linear-gradient(135deg,#111c33,#0b1220); border-bottom:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center; }
+  .top h1 { margin:0; font-size:22px; }
+  .top p { margin:4px 0 0; color:#94a3b8; font-size:13px; }
+  .top a { color:#60a5fa; text-decoration:none; font-size:13px; margin-left:14px; }
+  .wrap { max-width:1200px; margin:26px auto; padding:0 20px; }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:22px; }
+  .kpi { background:#111c33; border:1px solid #1e293b; border-radius:12px; padding:16px; }
+  .kpi .v { font-size:26px; font-weight:700; }
+  .kpi .l { font-size:12px; color:#94a3b8; margin-top:4px; }
+  .card { background:#111c33; border:1px solid #1e293b; border-radius:12px; padding:18px; margin-bottom:18px; }
+  .card h2 { margin:0 0 12px; font-size:16px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid #1e293b; }
+  th { color:#94a3b8; font-weight:600; }
+  .pill { padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+  .ok { background:#064e3b; color:#6ee7b7; }
+  .warn { background:#78350f; color:#fcd34d; }
+  .bad { background:#7f1d1d; color:#fca5a5; }
+  input[type=file] { padding:10px; background:#0b1220; border:1px dashed #475569; border-radius:8px; color:#cbd5e1; }
+  .row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #1e293b; font-size:13px; }
+  .row span:first-child { color:#94a3b8; }
+  .muted { color:#64748b; font-size:12px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="text/babel" data-presets="env,react">
+const { useEffect, useState, useCallback } = React;
+
+function App() {
+  const [products, setProducts] = useState([]);
+  const [bins, setBins] = useState([]);
+  const [prices, setPrices] = useState([]);
+  const [result, setResult] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  const load = useCallback(async () => {
+    setErr("");
+    try {
+      const [p, s, pr] = await Promise.all([
+        fetch("/api/v1/products").then(r => r.json()),
+        fetch("/api/v1/stock").then(r => r.json()),
+        fetch("/api/v1/prices").then(r => r.json()),
+      ]);
+      setProducts(p.items || []);
+      setBins(s.stock || []);
+      setPrices(pr.prices || []);
+    } catch (e) { setErr(String(e)); }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const stockBySku = {};
+  bins.forEach(b => {
+    const k = b.item_code;
+    stockBySku[k] = stockBySku[k] || { total: 0, warehouses: [] };
+    stockBySku[k].total += Number(b.actual_qty || 0);
+    if (b.warehouse) stockBySku[k].warehouses.push(b.warehouse);
+  });
+  const priceBySku = {};
+  prices.forEach(p => { priceBySku[p.item_code] = p; });
+
+  const totalStock = bins.reduce((a, b) => a + Number(b.actual_qty || 0), 0);
+  const warehouseCount = new Set(bins.map(b => b.warehouse).filter(Boolean)).size;
+
+  async function recognize(e) {
+    const f = e.target.files[0];
+    if (!f) return;
+    setBusy(true); setResult(null);
+    const fd = new FormData(); fd.append("file", f);
+    try {
+      const r = await fetch("/api/v1/recognition/search", { method: "POST", body: fd });
+      setResult(await r.json());
+    } catch (ex) { setResult({ status: "error", message: String(ex) }); }
+    setBusy(false);
+  }
+
+  const t = result && result.top_match;
+
+  return (
+    <div>
+      <div className="top">
+        <div>
+          <h1>AI Employee — Company Dashboard</h1>
+          <p>Live ERPNext products, stock and selling prices · visual product recognition</p>
+        </div>
+        <div>
+          <a href="/demo">Demo UI</a>
+          <a href="/docs">API Docs</a>
+          <a href="/api/v1/integrations/status" target="_blank">Integrations</a>
+        </div>
+      </div>
+      <div className="wrap">
+        {err && <p style={{color:"#fca5a5"}}>{err}</p>}
+        <div className="kpis">
+          <div className="kpi"><div className="v">{products.length}</div><div className="l">Products in ERPNext</div></div>
+          <div className="kpi"><div className="v">{totalStock}</div><div className="l">Total stock (Nos)</div></div>
+          <div className="kpi"><div className="v">{warehouseCount}</div><div className="l">Warehouses</div></div>
+          <div className="kpi"><div className="v">{prices.length}</div><div className="l">Selling prices (AED)</div></div>
+        </div>
+        <div className="card">
+          <h2>Product Catalogue (live from ERPNext)</h2>
+          <table>
+            <thead><tr><th>SKU</th><th>Name</th><th>Group</th><th>Stock</th><th>Warehouse</th><th>Price</th></tr></thead>
+            <tbody>
+              {products.map(p => {
+                const st = stockBySku[p.name] || { total: 0, warehouses: [] };
+                const pr = priceBySku[p.name] || {};
+                return (
+                  <tr key={p.name}>
+                    <td>{p.name}</td>
+                    <td>{p.item_name}</td>
+                    <td>{p.item_group || "-"}</td>
+                    <td>{st.total}</td>
+                    <td>{(st.warehouses[0] || "-")}</td>
+                    <td>{pr.price_list_rate ? pr.price_list_rate + " " + (pr.currency || "AED") : "-"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div className="card">
+          <h2>Visual Product Recognition</h2>
+          <input type="file" accept="image/*" onChange={recognize} />
+          {busy && <p className="muted">Recognizing...</p>}
+          {result && !t && <p>{result.message}</p>}
+          {t && (
+            <div>
+              <div className={"pill " + (result.status === "matched" ? "ok" : result.status === "uncertain" ? "warn" : "bad")}>
+                {result.status.toUpperCase()} · {Math.round((t.confidence || 0) * 100)}%
+              </div>
+              <p className="muted">{result.message}</p>
+              <div className="row"><span>Product</span><span>{t.product_name}</span></div>
+              <div className="row"><span>SKU</span><span>{t.sku}</span></div>
+              <div className="row"><span>Stock</span><span>{t.available_stock} {t.uom}</span></div>
+              <div className="row"><span>Price</span><span>{t.selling_price} {t.currency}</span></div>
+              <div className="row"><span>Warehouse</span><span>{t.warehouse}</span></div>
+              {(result.similar_products || []).slice(0, 3).map(s => (
+                <div className="row" key={s.sku}><span>{s.product_name}</span><span>{s.sku}</span></div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

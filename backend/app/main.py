@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.db import Base, engine, get_db
 from app.models import Company, Product, ProductImage, RecognitionEvent
 from app.services.embeddings import image_to_embedding
+from app.routers.integrations import router as integrations_router
 from app.services.erpnext import ERPNextError, erpnext_client
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -36,6 +37,7 @@ app = FastAPI(
 )
 
 app.mount("/media", StaticFiles(directory=str(MEDIA_DIR)), name="media")
+app.include_router(integrations_router)
 app.mount("/demo", StaticFiles(directory=str(STATIC_DIR), html=True), name="demo")
 
 

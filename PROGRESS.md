@@ -26,3 +26,9 @@
   - /api/v1/stock
   - /api/v1/prices
 - Verified stock and price data returned accurately from ERPNext
+## Session 3 — Messaging, Dashboards, Zoho Adapter
+- Telegram bot + webhook
+- WhatsApp Cloud webhook
+- React dashboard /dashboard + frontend/ Vite app
+- Zoho Books OAuth2 read-only adapter
+- /api/v1/integrations/status

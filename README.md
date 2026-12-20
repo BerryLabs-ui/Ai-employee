@@ -34,3 +34,27 @@ First vertical: **Building Materials** (synthetic company in ERPNext). Long-term
 - Read-only accounting integration; secrets in `.env` (ignored by git)
 - Multi-tenant-ready schema (`company_id` isolation)
 - Upload validation: image-only, 15 MB limit, isolated media folders
+
+
+## Integrations
+
+### Telegram bot
+- Long-polling bot: `python scripts/telegram_bot.py` (photo → SKU card with live stock/price/warehouse)
+- Webhook ready: `POST /api/v1/telegram/webhook` (header `X-Telegram-Bot-Api-Secret-Token`)
+- Requires `TELEGRAM_BOT_TOKEN` (from @BotFather) in `backend/.env`
+
+### WhatsApp Cloud API
+- Webhook: `GET/POST /api/v1/whatsapp/webhook` (verify token + media download + reply)
+- Requires Meta credentials: `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN` + public HTTPS
+
+### React dashboard
+- Works now: `http://localhost:8000/dashboard`
+- Full Vite + React + TypeScript project in `frontend/`: `cd frontend && npm install && npm run dev` → `http://localhost:5173`
+
+### Zoho Books adapter (read-only, OAuth2 refresh token)
+- `backend/app/services/zoho_books.py`
+- Status: `GET /api/v1/zoho/status`
+- Env: `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN`, `ZOHO_ORGANIZATION_ID`
+
+### Integrations status
+- `GET /api/v1/integrations/status`
