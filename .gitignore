@@ -32,3 +32,16 @@ node_modules/
 dist/
 build/
 
+# Local media uploads
+backend/media/
+
+# Local database volumes
+infra/db/pgdata/
+
+# Local uploaded media
+backend/media/
+# Nested cloned frappe_docker repo
+infra/erpnext/
+media/
+backend/media/
+infra/db/pgdata/

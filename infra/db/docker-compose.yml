@@ -1,0 +1,22 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: ai_employee_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ai_employee
+      POSTGRES_PASSWORD: ai_employee_pass
+      POSTGRES_DB: ai_employee
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgvector_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai_employee -d ai_employee"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgvector_data:
