@@ -45,3 +45,4 @@ infra/erpnext/
 media/
 backend/media/
 infra/db/pgdata/
+backend/.env
